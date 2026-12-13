@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Trending Daily</title>
+    <script>
+        (() => {
+            const storageKey = "gh-trending-theme";
+            let mode = "system";
+            try {
+                const saved = localStorage.getItem(storageKey);
+                if (saved === "light" || saved === "dark") {
+                    mode = saved;
+                }
+            } catch (_error) {
+            }
+            const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+            const theme = mode === "system" ? (prefersDark ? "dark" : "light") : mode;
+            document.documentElement.setAttribute("data-theme", theme);
+        })();
+    </script>
+    <style>
+        @import url("https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap");
+
+        :root {
+            --radius: 14px;
+        }
+
+        :root[data-theme="light"] {
+            color-scheme: light;
+            --background: hsl(38 42% 97%);
+            --foreground: hsl(223 29% 14%);
+            --card: hsl(0 0% 100%);
+            --card-foreground: hsl(223 29% 14%);
+            --muted: hsl(33 34% 93%);
+            --muted-foreground: hsl(220 12% 39%);
+            --primary: hsl(213 91% 45%);
+            --primary-foreground: hsl(0 0% 100%);
+            --border: hsl(34 23% 84%);
+            --ring: hsl(213 91% 45%);
+            --shadow: 0 18px 40px rgba(31, 41, 55, 0.1);
+            --hero-glow: radial-gradient(980px 500px at 8% -16%, rgba(42, 124, 236, 0.2), transparent 65%);
+            --hero-glow-2: radial-gradient(900px 480px at 92% -22%, rgba(247, 146, 86, 0.16), transparent 68%);
+            --hero-bg: linear-gradient(136deg, rgba(255, 252, 247, 0.96), rgba(248, 251, 255, 0.93));
+            --hero-bloom: radial-gradient(circle, rgba(42, 124, 236, 0.2), rgba(42, 124, 236, 0));
+            --panel-bg: rgba(255, 255, 255, 0.88);
+            --panel-shadow: 0 10px 24px rgba(31, 46, 63, 0.08);
+            --btn-primary-shadow: 0 10px 22px rgba(42, 124, 236, 0.3);
+            --focus-ring: 0 0 0 3px rgba(42, 124, 236, 0.18);
+            --language-hover-border: hsl(214 42% 70%);
+            --language-active-bg: linear-gradient(130deg, hsl(213 92% 47%), hsl(195 88% 42%));
+            --language-active-foreground: #fff;
+            --language-active-shadow: 0 10px 22px rgba(42, 124, 236, 0.28);
+            --language-count-bg: rgba(255, 255, 255, 0.76);
+            --language-count-foreground: hsl(220 18% 29%);
+            --language-count-active-bg: rgba(255, 255, 255, 0.2);
+            --language-count-active-foreground: #fff;
+            --repo-bg: linear-gradient(155deg, #ffffff, #f9fbff);
+            --repo-hover-border: hsl(214 45% 72%);
+            --repo-hover-shadow: 0 11px 24px rgba(31, 46, 63, 0.14);
+            --star-bg: hsl(49 100% 92%);
+            --star-border: hsl(40 78% 78%);
+            --star-foreground: hsl(26 92% 24%);
+            --repo-desc: hsl(220 14% 35%);
+            --tag-foreground: hsl(220 14% 30%);
+            --empty-border: hsl(34 26% 78%);
+            --empty-bg: hsl(36 44% 97%);
+            --empty-foreground: hsl(220 10% 42%);
+            --link-foreground: hsl(212 78% 38%);
+            --link-border: rgba(33, 96, 186, 0.32);
+            --link-border-hover: rgba(33, 96, 186, 0.56);
+        }
+
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --background: hsl(224 31% 8%);
+            --foreground: hsl(214 32% 93%);
+            --card: hsl(222 26% 13%);
+            --card-foreground: hsl(214 32% 93%);
+            --muted: hsl(223 20% 19%);
+            --muted-foreground: hsl(216 13% 67%);
+            --primary: hsl(209 96% 58%);
+            --primary-foreground: hsl(222 34% 10%);
+            --border: hsl(220 20% 24%);
+            --ring: hsl(209 96% 58%);
+            --shadow: 0 20px 40px rgba(0, 0, 0, 0.38);
+            --hero-glow: radial-gradient(900px 460px at 10% -15%, rgba(47, 141, 235, 0.33), transparent 65%);
+            --hero-glow-2: radial-gradient(880px 440px at 90% -20%, rgba(14, 189, 177, 0.24), transparent 68%);
+            --hero-bg: linear-gradient(132deg, hsl(223 29% 14% / 0.94), hsl(220 31% 11% / 0.92));
+            --hero-bloom: radial-gradient(circle, rgba(14, 189, 177, 0.3), rgba(14, 189, 177, 0));
+            --panel-bg: hsl(223 26% 12% / 0.88);
+            --panel-shadow: 0 12px 24px rgba(0, 0, 0, 0.25);
+            --btn-primary-shadow: 0 10px 22px rgba(47, 141, 235, 0.35);
+            --focus-ring: 0 0 0 3px rgba(47, 141, 235, 0.24);
+            --language-hover-border: hsl(209 62% 58%);
+            --language-active-bg: linear-gradient(130deg, hsl(210 98% 43%), hsl(192 95% 37%));
+            --language-active-foreground: hsl(222 34% 10%);
+            --language-active-shadow: 0 10px 22px rgba(47, 141, 235, 0.32);
+            --language-count-bg: hsl(224 18% 22%);
+            --language-count-foreground: hsl(214 30% 86%);
+            --language-count-active-bg: hsl(222 34% 10% / 0.2);
+            --language-count-active-foreground: hsl(222 34% 10%);
+            --repo-bg: linear-gradient(155deg, hsl(224 25% 14%), hsl(222 28% 12%));
+            --repo-hover-border: hsl(209 60% 55%);
+            --repo-hover-shadow: 0 12px 24px rgba(0, 0, 0, 0.34);
+            --star-bg: hsl(43 42% 18%);
+            --star-border: hsl(43 45% 35%);
+            --star-foreground: hsl(48 98% 76%);
+            --repo-desc: hsl(216 14% 74%);
+            --tag-foreground: hsl(213 24% 84%);
+            --empty-border: hsl(222 14% 34%);
+            --empty-bg: hsl(223 25% 12%);
+            --empty-foreground: hsl(216 12% 68%);
+            --link-foreground: hsl(209 85% 67%);
+            --link-border: rgba(79, 159, 235, 0.5);
+            --link-border-hover: rgba(79, 159, 235, 0.75);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Noto Sans SC", sans-serif;
+            color: var(--foreground);
+            background: var(--hero-glow), var(--hero-glow-2), var(--background);
+            min-height: 100vh;
+        }
+
+        .page {
+            width: min(1220px, 100%);
+            margin: 0 auto;
+            padding: 28px 18px 54px;
+        }
+
+        .hero {
+            background: var(--hero-bg);
+            border: 1px solid var(--border);
+            border-radius: calc(var(--radius) + 6px);
+            box-shadow: var(--shadow);
+            padding: 28px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::after {
+            content: "";
+            position: absolute;
+            right: -130px;
+            top: -120px;
+            width: 290px;
+            height: 290px;
+            border-radius: 50%;
+            background: var(--hero-bloom);
+            pointer-events: none;
+        }
+
+        .brand {
+            margin: 0;
+            font-family: "Manrope", sans-serif;
+            font-size: clamp(33px, 5.7vw, 58px);
+            line-height: 1;
+            letter-spacing: -0.04em;
+        }
+
+        .hero-subtitle {
+            margin: 14px 0 0;
+            color: var(--muted-foreground);
+            font-size: 15px;
+        }
+
+        .theme-toggle {
+            appearance: none;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--foreground);
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .theme-toggle:hover {
+            transform: translateY(-1px);
+            border-color: var(--language-hover-border);
+            background: var(--muted);
+        }
+
+        .theme-toggle svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .theme-toggle .icon-sun,
+        .theme-toggle .icon-moon {
+            display: none;
+        }
+
+        .theme-toggle[data-active-theme="light"] .icon-sun {
+            display: block;
+        }
+
+        .theme-toggle[data-active-theme="dark"] .icon-moon {
+            display: block;
+        }
+
+        .top-nav {
+            margin-bottom: 14px;
+            background: color-mix(in oklab, var(--muted) 82%, transparent);
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            box-shadow: var(--panel-shadow);
+            padding: 4px 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-menu {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+            background: transparent;
+            border: 0;
+            border-radius: 0;
+            padding: 0;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .nav-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex: 1 1 auto;
+            position: relative;
+        }
+
+        .nav-logo {
+            display: inline-flex;
+            width: 42px;
+            height: 42px;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: var(--card);
+            flex-shrink: 0;
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .nav-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .nav-link {
+            text-decoration: none;
+            border: 0;
+            border-radius: 8px;
+            padding: 8px 13px;
+            color: var(--foreground);
+            background: transparent;
+            font-size: 15px;
+            font-weight: 700;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .nav-link:hover {
+            background: color-mix(in oklab, var(--card) 90%, transparent);
+        }
+
+        .nav-link.active {
+            background: var(--card);
+            color: var(--foreground);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.03);
+        }
+
+        .nav-theme {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            background: transparent;
+            border: 0;
+            border-left: 1px solid var(--border);
+            border-radius: 0;
+            padding: 0 0 0 10px;
+            margin-left: auto;
+        }
+
+        .nav-date {
+            font-size: 13px;
+            color: var(--muted-foreground);
+            font-weight: 700;
+        }
+
+        .nav-theme-label {
+            font-size: 13px;
+            color: var(--muted-foreground);
+            font-weight: 700;
+        }
+
+        .layout {
+            margin-top: 18px;
+            display: grid;
+            grid-template-columns: 290px minmax(0, 1fr);
+            gap: 14px;
+            align-items: start;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--panel-shadow);
+            padding: 14px;
+            backdrop-filter: blur(8px);
+        }
+
+        .side-panel {
+            position: sticky;
+            top: 14px;
+        }
+
+        .section-title {
+            margin: 0;
+            font-size: 13px;
+            color: var(--muted-foreground);
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            font-weight: 700;
+        }
+
+        .group-value {
+            margin: 8px 0 12px;
+            font-family: "Manrope", sans-serif;
+            font-size: 24px;
+            line-height: 1;
+            letter-spacing: -0.02em;
+        }
+
+        .search-wrap {
+            margin-top: 12px;
+            position: relative;
+        }
+
+        .input {
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            background: var(--card);
+            color: var(--card-foreground);
+            padding: 10px 12px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .input:focus {
+            border-color: var(--ring);
+            box-shadow: var(--focus-ring);
+        }
+
+        .language-list {
+            margin-top: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .language-btn {
+            appearance: none;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--foreground);
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+            text-align: left;
+        }
+
+        .language-btn:hover {
+            transform: translateY(-1px);
+            border-color: var(--language-hover-border);
+        }
+
+        .language-btn.active {
+            background: var(--language-active-bg);
+            border-color: transparent;
+            color: var(--language-active-foreground);
+            box-shadow: var(--language-active-shadow);
+        }
+
+        .language-btn .count {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--language-count-bg);
+            color: var(--language-count-foreground);
+        }
+
+        .language-btn.active .count {
+            background: var(--language-count-active-bg);
+            color: var(--language-count-active-foreground);
+        }
+
+        .repos-header {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .repos-title {
+            margin: 0;
+            font-family: "Manrope", sans-serif;
+            font-size: 22px;
+            letter-spacing: -0.02em;
+        }
+
+        .repos-meta {
+            color: var(--muted-foreground);
+            font-size: 13px;
+        }
+
+        .repos-tools {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .sort-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--muted-foreground);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .sort-select {
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--foreground);
+            border-radius: 8px;
+            padding: 6px 8px;
+            font-size: 12px;
+            font-weight: 700;
+            outline: none;
+        }
+
+        .sort-select:focus {
+            border-color: var(--ring);
+            box-shadow: var(--focus-ring);
+        }
+
+        .repo-grid {
+            margin-top: 14px;
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .repo-card {
+            grid-column: span 6;
+            text-decoration: none;
+            color: inherit;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            background: var(--repo-bg);
+            padding: 14px;
+            transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+            animation: float-up 0.33s ease forwards;
+            opacity: 0;
+            transform: translateY(8px);
+            min-height: 160px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .repo-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--repo-hover-border);
+            box-shadow: var(--repo-hover-shadow);
+        }
+
+        .repo-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .repo-name {
+            margin: 0;
+            font-size: 18px;
+            font-family: "Manrope", sans-serif;
+            line-height: 1.2;
+            letter-spacing: -0.01em;
+            word-break: break-word;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .repo-rank {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 30px;
+            height: 28px;
+            padding: 0 8px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--muted);
+            color: var(--tag-foreground);
+            font-size: 12px;
+            font-weight: 800;
+            flex-shrink: 0;
+            letter-spacing: 0.04em;
+        }
+
+        .repo-rank.top {
+            background: var(--primary);
+            color: var(--primary-foreground);
+            border-color: transparent;
+        }
+
+        .star {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 999px;
+            background: var(--star-bg);
+            border: 1px solid var(--star-border);
+            color: var(--star-foreground);
+            flex-shrink: 0;
+            font-weight: 700;
+        }
+
+        .repo-desc {
+            margin: 0;
+            color: var(--repo-desc);
+            font-size: 14px;
+            line-height: 1.45;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .repo-foot {
+            margin-top: auto;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--muted-foreground);
+        }
+
+        .tag {
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--muted);
+            color: var(--tag-foreground);
+            padding: 3px 8px;
+            font-weight: 600;
+        }
+
+        .empty {
+            border: 1px dashed var(--empty-border);
+            background: var(--empty-bg);
+            border-radius: 13px;
+            padding: 30px 16px;
+            text-align: center;
+            color: var(--empty-foreground);
+            font-size: 14px;
+            grid-column: span 12;
+        }
+
+        .footer {
+            margin-top: 22px;
+            padding: 6px 2px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            color: var(--muted-foreground);
+            font-size: 13px;
+            text-align: center;
+        }
+
+        .footer-logo {
+            width: 92px;
+            height: 92px;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: var(--card);
+            box-shadow: var(--panel-shadow);
+        }
+
+        .footer-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .footer-main {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .footer-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted-foreground);
+            opacity: 0.9;
+        }
+
+        .footer-link {
+            color: var(--link-foreground);
+            text-decoration: none;
+            border-bottom: 1px solid var(--link-border);
+            padding-bottom: 1px;
+        }
+
+        .footer-link:hover {
+            color: var(--primary);
+            border-bottom-color: var(--link-border-hover);
+        }
+
+        .footer-stats {
+            font-size: 12px;
+            color: var(--muted-foreground);
+            opacity: 0.9;
+            letter-spacing: 0.02em;
+        }
+
+        .back-to-top {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            width: 44px;
+            height: 44px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--foreground);
+            box-shadow: var(--panel-shadow);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(10px);
+            transition: opacity 0.18s ease, transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+            z-index: 50;
+        }
+
+        .back-to-top.visible {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+
+        .back-to-top:hover {
+            border-color: var(--ring);
+            background: var(--muted);
+            transform: translateY(8px);
+        }
+
+        .back-to-top svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2.2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        @keyframes float-up {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 960px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            .side-panel {
+                position: static;
+            }
+
+            .language-list {
+                flex-direction: row;
+                overflow-x: auto;
+                padding-bottom: 8px;
+            }
+
+            .language-btn {
+                min-width: 186px;
+                flex-shrink: 0;
+            }
+        }
+
+        @media (max-width: 760px) {
+            .nav-left {
+                width: 100%;
+                flex: 1 1 100%;
+                position: static;
+            }
+
+            .nav-menu {
+                width: auto;
+                flex: 1 1 auto;
+                justify-content: center;
+            }
+
+            .nav-logo {
+                position: static;
+                transform: none;
+            }
+
+            .nav-link {
+                text-align: center;
+                flex: 1 1 auto;
+            }
+
+            .nav-theme {
+                width: 100%;
+                margin-left: 0;
+                padding-left: 0;
+                border-left: 0;
+                border-top: 1px solid var(--border);
+                padding-top: 8px;
+            }
+
+            .footer {
+                justify-content: center;
+                text-align: center;
+            }
+
+            .repo-card {
+                grid-column: span 12;
+            }
+
+            .brand {
+                font-size: clamp(29px, 10vw, 44px);
+            }
+
+            .hero {
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .page {
+                padding: 16px 12px 36px;
+            }
+
+            .back-to-top {
+                right: 12px;
+                bottom: 12px;
+                width: 40px;
+                height: 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+<main class="page">
+    <header class="top-nav" aria-label="主导航">
+        <div class="nav-left">
+            <a class="nav-logo" href="../index.html" aria-label="返回首页">
+                <img src="../templates/logo.png" alt="GitHub Trending Logo">
+            </a>
+            <nav class="nav-menu">
+                <a class="nav-link active" href="../index.html">首页</a>
+                <a class="nav-link" href="../daily_trending/history.html">历史归档</a>
+            </nav>
+        </div>
+        <div class="nav-theme">
+            <span class="nav-date">Date: 2026-12-13</span>
+            <span class="nav-theme-label">主题</span>
+            <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换主题">
+                <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <path d="M12 2v2"></path>
+                    <path d="M12 20v2"></path>
+                    <path d="m4.93 4.93 1.41 1.41"></path>
+                    <path d="m17.66 17.66 1.41 1.41"></path>
+                    <path d="M2 12h2"></path>
+                    <path d="M20 12h2"></path>
+                    <path d="m6.34 17.66-1.41 1.41"></path>
+                    <path d="m19.07 4.93-1.41 1.41"></path>
+                </svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3a8.5 8.5 0 1 0 9 9 7 7 0 1 1-9-9z"></path>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <section class="hero">
+        <h1 class="brand">GitHub Trending Daily</h1>
+        <p class="hero-subtitle">每天自动抓取热门仓库，按语言分组，主页看今天，历史页查过往。</p>
+    </section>
+
+    <section class="layout">
+        <aside class="panel side-panel">
+            <h2 class="section-title">Language Filter</h2>
+            <div class="group-value" id="active-language">-</div>
+            <div class="search-wrap">
+                <input class="input" id="search-input" type="search" placeholder="搜索仓库名、描述或语言">
+            </div>
+            <div class="language-list" id="language-list"></div>
+        </aside>
+
+        <section class="panel">
+            <div class="repos-header">
+                <h2 class="repos-title" id="repos-title">今日仓库</h2>
+                <div class="repos-tools">
+                    <label class="sort-wrap" for="sort-select">
+                        Sort
+                        <select class="sort-select" id="sort-select">
+                            <option value="default">Default</option>
+                            <option value="stars_desc">Star</option>
+                            <option value="name_asc">Name</option>
+                        </select>
+                    </label>
+                    <span class="repos-meta" id="repos-meta">0 items</span>
+                </div>
+            </div>
+            <div class="repo-grid" id="repo-grid"></div>
+        </section>
+    </section>
+
+    <footer class="footer">
+        <a class="footer-logo" href="../index.html" aria-label="返回首页">
+            <img src="../templates/logo.png" alt="GitHub Trending Logo">
+        </a>
+        <div class="footer-main">
+            <span class="footer-label">Source</span>
+            <a class="footer-link" href="https://github.com/vcvvvc/github_trending" target="_blank" rel="noopener">github.com/vcvvvc/github_trending</a>
+        </div>
+        <div class="footer-stats">Groups: 7 · Repositories: 103</div>
+    </footer>
+</main>
+<button class="back-to-top" id="back-to-top" type="button" aria-label="回到顶部" title="回到顶部">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 19V5"></path>
+        <path d="m5 12 7-7 7 7"></path>
+    </svg>
+</button>
+
+<script>
+    (() => {
+        const rawGroups = [{"GroupName":"Trending","Repos":[{"URL":"https://github.com/NousResearch/hermes-agent","Name":"NousResearch/hermes-agent","Language":"Python","Stars":271347,"Description":"The agent that grows with you"},{"URL":"https://github.com/DietrichGebert/ponytail","Name":"DietrichGebert/ponytail","Language":"JavaScript","Stars":211143,"Description":"Makes your AI agent think like the laziest senior dev in the room. The best code is the code you never wrote."},{"URL":"https://github.com/koala73/worldmonitor","Name":"koala73/worldmonitor","Language":"TypeScript","Stars":93779,"Description":"Open-source real-time global intelligence dashboard, REST API, and MCP server — live geopolitics, conflicts, shipping chokepoints, markets, and country risk."},{"URL":"https://github.com/cloudflare/security-audit-skill","Name":"cloudflare/security-audit-skill","Language":"JavaScript","Stars":86584,"Description":"A coding-agent skill for multi-phase security audits with independently verified, machine-readable findings"},{"URL":"https://github.com/KeygraphHQ/shannon","Name":"KeygraphHQ/shannon","Language":"TypeScript","Stars":53094,"Description":"Shannon is an AI pentester for web applications and APIs. It analyzes your source code, identifies attack vectors, and executes real exploits to prove vulnerabilities before they reach production."},{"URL":"https://github.com/shiyu-coder/Kronos","Name":"shiyu-coder/Kronos","Language":"Python","Stars":48889,"Description":"Kronos: A Foundation Model for the Language of Financial Markets"},{"URL":"https://github.com/AlexsJones/llmfit","Name":"AlexsJones/llmfit","Language":"Rust","Stars":39968,"Description":"Hundreds of models \u0026 providers. One command to find what runs on your hardware."},{"URL":"https://github.com/mksglu/context-mode","Name":"mksglu/context-mode","Language":"JavaScript","Stars":38349,"Description":"Free, local plugin that keeps tool output out of your coding agent's context window. Sandbox and SQLite FTS5 search, 99% fewer bytes in context. Works with Claude Code, Codex, Pi, OMP, OpenCode, Gemini CLI, Copilot CLI and 4 more agents. Zero telemetry."},{"URL":"https://github.com/antoniaci/blackbird","Name":"antoniaci/blackbird","Language":"Python","Stars":10550,"Description":"An OSINT tool to search for accounts by username and email in social networks."},{"URL":"https://github.com/twobirdsfly/Hentai-Park","Name":"twobirdsfly/Hentai-Park","Language":"TypeScript","Stars":10512,"Description":"跨平台成人内容聚合客户端：图集、视频、音声、小说与游戏资源，支持聚合搜索、排行榜、阅读播放、订阅追更、离线下载与隐私保护 | Cross-platform adult content client for images, videos, asmr, novels and game resources; unified search, rankings, reading, playback, subscriptions, offline downloads and privacy controls"},{"URL":"https://github.com/MervinPraison/PraisonAI","Name":"MervinPraison/PraisonAI","Language":"Python","Stars":10144,"Description":"Private AI agents for highly regulated teams, and for anyone who wants AI on their own computer. Open-source Python agent framework that runs fully offline."},{"URL":"https://github.com/abhinavxd/libredesk","Name":"abhinavxd/libredesk","Language":"Go","Stars":3802,"Description":"Open-source, self-hosted customer support desk in a single binary. A lightweight alternative to Intercom, Zendesk, Chatwoot."}]},{"GroupName":"C++","Repos":[{"URL":"https://github.com/protocolbuffers/protobuf","Name":"protocolbuffers/protobuf","Language":"C++","Stars":72228,"Description":"Protocol Buffers - Google's data interchange format"},{"URL":"https://github.com/ClickHouse/ClickHouse","Name":"ClickHouse/ClickHouse","Language":"C++","Stars":51540,"Description":"ClickHouse® is a real-time analytics database management system"},{"URL":"https://github.com/qbittorrent/qBittorrent","Name":"qbittorrent/qBittorrent","Language":"C++","Stars":42422,"Description":"qBittorrent BitTorrent client"},{"URL":"https://github.com/google-ai-edge/mediapipe","Name":"google-ai-edge/mediapipe","Language":"C++","Stars":38140,"Description":"Cross-platform, customizable ML solutions for live and streaming media."},{"URL":"https://github.com/imputnet/helium","Name":"imputnet/helium","Language":"C++","Stars":23718,"Description":"Private, fast, and honest web browser"},{"URL":"https://github.com/hrydgard/ppsspp","Name":"hrydgard/ppsspp","Language":"C++","Stars":15230,"Description":"A PSP emulator for Android, Windows, Mac, Linux and iOS, written in C++. Want to contribute? Join us on Discord at https://discord.gg/5NJB6dD or just send pull requests / issues."},{"URL":"https://github.com/esphome/esphome","Name":"esphome/esphome","Language":"C++","Stars":12275,"Description":"ESPHome is a system to control your ESP32, ESP8266, BK72xx, RP2040 by simple yet powerful configuration files and control them remotely through Home Automation systems."},{"URL":"https://github.com/AlexandreRouma/SDRPlusPlus","Name":"AlexandreRouma/SDRPlusPlus","Language":"C++","Stars":6710,"Description":"Cross-Platform SDR Software"},{"URL":"https://github.com/ndeadly/MissionControl","Name":"ndeadly/MissionControl","Language":"C++","Stars":3672,"Description":"Use controllers from other consoles natively on your Nintendo Switch via Bluetooth. No dongles or other external hardware neccessary."},{"URL":"https://github.com/ikawrakow/ik_llama.cpp","Name":"ikawrakow/ik_llama.cpp","Language":"C++","Stars":3555,"Description":"llama.cpp fork with additional SOTA quants and improved performance"},{"URL":"https://github.com/dashdogy/MFG-Unlocker","Name":"dashdogy/MFG-Unlocker","Language":"C++","Stars":3495,"Description":"DLSS Multi Frame Generation Unlock and controls for any supported MFG title on RTX series GPUs"},{"URL":"https://github.com/geode-sdk/geode","Name":"geode-sdk/geode","Language":"C++","Stars":3464,"Description":"The ultimate Geometry Dash modding framework"},{"URL":"https://github.com/orailnoor/cross-platform-llm-client","Name":"orailnoor/cross-platform-llm-client","Language":"C++","Stars":2939,"Description":"A unified cross-platform AI client supporting seamless transitions between standard cloud APIs and on-device, offline execution of custom and uncensored language models."},{"URL":"https://github.com/Helldez/BigMoeOnEdge","Name":"Helldez/BigMoeOnEdge","Language":"C++","Stars":1608,"Description":"Run MoE models bigger than your RAM. Frontier-size MoE on a phone, laptop, edge. Lossless, on stock llama.cpp. An adaptive streaming optimizer. Any hardware, any OS, any model, any quantization, behind a local OpenAI-compatible server."},{"URL":"https://github.com/freriadoc/Avalon","Name":"freriadoc/Avalon","Language":"C++","Stars":607,"Description":"Fast llama.cpp fork for MoE models on one consumer GPU, experts in RAM: Qwen3.8-Flash-Next (98 t/s on an RX 7900 XT) and Qwen4-35B-A3B (151 t/s on an RX 7900 XT, 120 t/s on a 12 GB RTX 4070)"}]},{"GroupName":"Python","Repos":[{"URL":"https://github.com/NousResearch/hermes-agent","Name":"NousResearch/hermes-agent","Language":"Python","Stars":271348,"Description":"The agent that grows with you"},{"URL":"https://github.com/Shubhamsaboo/awesome-llm-apps","Name":"Shubhamsaboo/awesome-llm-apps","Language":"Python","Stars":147911,"Description":"100+ AI Agents, Agent Skills and RAG Apps - Free and Open Source."},{"URL":"https://github.com/hindsightai/hindsight","Name":"hindsightai/hindsight","Language":"Python","Stars":72198,"Description":"Hindsight: Agent Memory That Learns"},{"URL":"https://github.com/shiyu-coder/Kronos","Name":"shiyu-coder/Kronos","Language":"Python","Stars":48889,"Description":"Kronos: A Foundation Model for the Language of Financial Markets"},{"URL":"https://github.com/VectifyAI/PageIndex","Name":"VectifyAI/PageIndex","Language":"Python","Stars":41156,"Description":"📑 PageIndex: Document Index for Vectorless, Reasoning-based RAG"},{"URL":"https://github.com/google-research/timesfm","Name":"google-research/timesfm","Language":"Python","Stars":36281,"Description":"TimesFM (Time Series Foundation Model) is a pretrained time-series foundation model developed by Google Research for time-series forecasting."},{"URL":"https://github.com/openai/skills","Name":"openai/skills","Language":"Python","Stars":29534,"Description":"Skills Catalog for Codex"},{"URL":"https://github.com/Anjok07/ultimatevocalremovergui","Name":"Anjok07/ultimatevocalremovergui","Language":"Python","Stars":27720,"Description":"GUI for a Vocal Remover that uses Deep Neural Networks."},{"URL":"https://github.com/langbot-app/LangBot","Name":"langbot-app/LangBot","Language":"Python","Stars":24271,"Description":"AI agents that work in your chats - 让 AI 在对话里干活 / Workflow、Agent、知识库编排、插件系统 / Bots for Discord / Slack / LINE / Telegram / WeChat(企业微信, 企微智能机器人, 公众号) / 飞书 / 钉钉 / QQ / WhatsApp / Matrix e.g. Integrated with ChatGPT(GPT), DeepSeek, Dify, n8n, Langflow, Coze, Claude, Gemini, GLM, Ollama, SiliconFlow, Kimi, openclaw / hermes agent, Multica"},{"URL":"https://github.com/huggingface/trl","Name":"huggingface/trl","Language":"Python","Stars":19984,"Description":"Train transformer language models with reinforcement learning."},{"URL":"https://github.com/Wan-Video/Wan2.2","Name":"Wan-Video/Wan2.2","Language":"Python","Stars":19696,"Description":"Wan: Open and Advanced Large-Scale Video Generative Models"},{"URL":"https://github.com/antoniaci/blackbird","Name":"antoniaci/blackbird","Language":"Python","Stars":10550,"Description":"An OSINT tool to search for accounts by username and email in social networks."},{"URL":"https://github.com/MervinPraison/PraisonAI","Name":"MervinPraison/PraisonAI","Language":"Python","Stars":10145,"Description":"Private AI agents for highly regulated teams, and for anyone who wants AI on their own computer. Open-source Python agent framework that runs fully offline."},{"URL":"https://github.com/kaifcodec/user-scanner","Name":"kaifcodec/user-scanner","Language":"Python","Stars":6012,"Description":"🕵️‍♂️ (2-in-1) Email \u0026 Username OSINT suite featuring native MCP support for deep data extraction just from a single Email/Username. Analyzes 2720+ actively maintained scan vectors (210+ email / 2510+ username) for security research, investigations, and digital footprinting."}]},{"GroupName":"Go","Repos":[{"URL":"https://github.com/router-for-me/CLIProxyAPI","Name":"router-for-me/CLIProxyAPI","Language":"Go","Stars":60575,"Description":"Wrap Antigravity, ChatGPT Codex, Claude Code, Grok Build, Muse Code, Devin as an OpenAI/Gemini/Claude/Codex compatible API service, allowing you to enjoy the free Gemini Series, GPT Series, Grok Series, Claude model through API"},{"URL":"https://github.com/Wei-Shaw/sub2api","Name":"Wei-Shaw/sub2api","Language":"Go","Stars":47354,"Description":"Sub2API 一站式开源中转服务，让 Claude、Openai 、Gemini、Grok订阅统一接入，支持拼车共享，更高效分摊成本，原生工具无缝使用。"},{"URL":"https://github.com/BaaRai/ARTEX","Name":"BaaRai/ARTEX","Language":"Go","Stars":39720,"Description":"ARTEX: AI autonomous penetration testing system. Self-hosted, model-agnostic, evidence-backed findings. Community continuation of Autumn-27/ARTEX, AGPL-3.0."},{"URL":"https://github.com/charmbracelet/crush","Name":"charmbracelet/crush","Language":"Go","Stars":29643,"Description":"Glamourous agentic coding for all 💘"},{"URL":"https://github.com/OpenListTeam/OpenList","Name":"OpenListTeam/OpenList","Language":"Go","Stars":26175,"Description":"A new AList Fork to Anti Trust Crisis"},{"URL":"https://github.com/d2lang/d2","Name":"d2lang/d2","Language":"Go","Stars":26129,"Description":"D2 is a modern diagram scripting language that turns text to diagrams."},{"URL":"https://github.com/jaegertracing/jaeger","Name":"jaegertracing/jaeger","Language":"Go","Stars":23508,"Description":"CNCF Jaeger, a Distributed Tracing Platform"},{"URL":"https://github.com/moonD4rk/HackBrowserData","Name":"moonD4rk/HackBrowserData","Language":"Go","Stars":14982,"Description":"Decrypt and export passwords, cookies, history and more from 20 browsers on Windows, macOS and Linux. For authorized security research, incident response and DFIR."},{"URL":"https://github.com/meshery/meshery","Name":"meshery/meshery","Language":"Go","Stars":12494,"Description":"Meshery, the cloud native manager"},{"URL":"https://github.com/pocket-id/pocket-id","Name":"pocket-id/pocket-id","Language":"Go","Stars":10884,"Description":"The most user-friendly OpenID Connect Certified™ and OAuth 2.0 provider that lets users sign in to your applications with passkeys."},{"URL":"https://github.com/hatchet-dev/hatchet","Name":"hatchet-dev/hatchet","Language":"Go","Stars":8448,"Description":"🪓 An orchestration engine for background tasks, AI agents, and durable workflows"},{"URL":"https://github.com/evcc-io/evcc","Name":"evcc-io/evcc","Language":"Go","Stars":7723,"Description":"smart charging ☀️🚘"},{"URL":"https://github.com/mostlygeek/llama-swap","Name":"mostlygeek/llama-swap","Language":"Go","Stars":6470,"Description":"Reliable model swapping for any local AI server. Chosen by thousands of users. Batteries included. If we don't have it, you probably don't need it."},{"URL":"https://github.com/weave-os/router","Name":"weave-os/router","Language":"Go","Stars":6423,"Description":"Model router for agentic systems. Routes every prompt to the right model in \u003c50ms. Cut costs 40-70% with just an endpoint change."},{"URL":"https://github.com/RuoJi6/ARTEX","Name":"RuoJi6/ARTEX","Language":"Go","Stars":3826,"Description":"Autumn-27/ARTEX 原始仓库开发者，现继续维护开源版本。Original repo developer of Autumn-27/ARTEX, now continuing the open-source version."},{"URL":"https://github.com/abhinavxd/libredesk","Name":"abhinavxd/libredesk","Language":"Go","Stars":3802,"Description":"Open-source, self-hosted customer support desk in a single binary. A lightweight alternative to Intercom, Zendesk, Chatwoot."},{"URL":"https://github.com/HelixDB/helix-foundry","Name":"HelixDB/helix-foundry","Language":"Go","Stars":2546,"Description":"Connect your company's data, let an agent draft an ontology over it, and load it into HelixDB as one graph you can explore and ask questions of. Hosted at foundry.helix-db.com, or run it on your own machine."},{"URL":"https://github.com/openbkn-ai/bkn-foundry","Name":"openbkn-ai/bkn-foundry","Language":"Go","Stars":2303,"Description":"BKN Foundry is the Ontology back-end foundation of OpenBKN. It transforms ontology-driven business semantics into runtime services: data, logic, actions, security governance, and observability."},{"URL":"https://github.com/GoogleCloudPlatform/scion","Name":"GoogleCloudPlatform/scion","Language":"Go","Stars":2197,"Description":""},{"URL":"https://github.com/vshulcz/deja-vu","Name":"vshulcz/deja-vu","Language":"Go","Stars":1823,"Description":"Zero-cloud local memory for 53 coding agents. Indexes session logs on disk, 590-token MCP schema, sub-ms search."}]},{"GroupName":"Rust","Repos":[{"URL":"https://github.com/openai/codex","Name":"openai/codex","Language":"Rust","Stars":138173,"Description":"Lightweight coding agent that runs in your terminal"},{"URL":"https://github.com/ruvnet/RuView","Name":"ruvnet/RuView","Language":"Rust","Stars":107205,"Description":"π RuView turns commodity WiFi signals into real-time spatial intelligence, vital sign monitoring, and presence detection — all without a single pixel of video."},{"URL":"https://github.com/AlexsJones/llmfit","Name":"AlexsJones/llmfit","Language":"Rust","Stars":39968,"Description":"Hundreds of models \u0026 providers. One command to find what runs on your hardware."},{"URL":"https://github.com/jub0t/Concat","Name":"jub0t/Concat","Language":"Rust","Stars":27071,"Description":"The open-source CapCut alternative (with MCP)."},{"URL":"https://github.com/Ray-lea/Argus","Name":"Ray-lea/Argus","Language":"Rust","Stars":17049,"Description":"现代 Windows 任务管理器 · A modern task manager for Windows, built with Rust and GPUI Kit."},{"URL":"https://github.com/horizon-rust/horizon","Name":"horizon-rust/horizon","Language":"Rust","Stars":12150,"Description":"Minecraft 26.3 rewritten in Rust."},{"URL":"https://github.com/zed-industries/gpui","Name":"zed-industries/gpui","Language":"Rust","Stars":6246,"Description":"A GPU-accelerated, open-source UI framework for Rust that combines immediate and retained modes. 🚀"},{"URL":"https://github.com/verus-lang/verus","Name":"verus-lang/verus","Language":"Rust","Stars":4168,"Description":"Verified Rust for low-level systems code"},{"URL":"https://github.com/GeorgeXie2333/usque-app","Name":"GeorgeXie2333/usque-app","Language":"Rust","Stars":1355,"Description":"Unofficial Cloudflare WARP MASQUE Client for Windows, macOS, Linux and Android: system VPN, SOCKS5 and HTTP proxy over MASQUE, with chain proxy and routing rules."}]},{"GroupName":"Java","Repos":[{"URL":"https://github.com/NationalSecurityAgency/ghidra","Name":"NationalSecurityAgency/ghidra","Language":"Java","Stars":102928,"Description":"Ghidra is a software reverse engineering (SRE) framework"},{"URL":"https://github.com/termux/termux-app","Name":"termux/termux-app","Language":"Java","Stars":66918,"Description":"Termux - a terminal emulator application for Android OS extendible by variety of packages."},{"URL":"https://github.com/TeamNewPipe/NewPipe","Name":"TeamNewPipe/NewPipe","Language":"Java","Stars":41388,"Description":"A libre lightweight streaming front-end for Android."},{"URL":"https://github.com/Anuken/Mindustry","Name":"Anuken/Mindustry","Language":"Java","Stars":30120,"Description":"The automation tower defense RTS"},{"URL":"https://github.com/apache/flink","Name":"apache/flink","Language":"Java","Stars":26521,"Description":"Apache Flink"},{"URL":"https://github.com/microg/GmsCore","Name":"microg/GmsCore","Language":"Java","Stars":15720,"Description":"Free implementation of Play Services"},{"URL":"https://github.com/LawnchairLauncher/lawnchair","Name":"LawnchairLauncher/lawnchair","Language":"Java","Stars":14163,"Description":"No clever tagline needed."},{"URL":"https://github.com/PaperMC/Paper","Name":"PaperMC/Paper","Language":"Java","Stars":12882,"Description":"The most widely used, high performance Minecraft server that aims to fix gameplay and mechanics inconsistencies"},{"URL":"https://github.com/StarRocks/starrocks","Name":"StarRocks/starrocks","Language":"Java","Stars":12346,"Description":"The world's fastest open query engine for sub-second analytics both on and off the data lakehouse. With the flexibility to support nearly any scenario, StarRocks provides best-in-class performance for multi-dimensional analytics, real-time analytics, and ad-hoc queries. A Linux Foundation project."},{"URL":"https://github.com/HMCL-dev/HMCL","Name":"HMCL-dev/HMCL","Language":"Java","Stars":11192,"Description":"A Minecraft Launcher which is multi-functional, cross-platform and popular"},{"URL":"https://github.com/apache/cassandra","Name":"apache/cassandra","Language":"Java","Stars":10178,"Description":"Open source transactional distributed database. Linear scalability and proven fault-tolerance on commodity hardware or cloud infrastructure without compromising performance."},{"URL":"https://github.com/PojavLauncherTeam/PojavLauncher","Name":"PojavLauncherTeam/PojavLauncher","Language":"Java","Stars":9581,"Description":"A Minecraft: Java Edition Launcher for Android and iOS based on Boardwalk. Succeeded by https://github.com/AngelAuraMC/Amethyst-Android"},{"URL":"https://github.com/moonlight-stream/moonlight-android","Name":"moonlight-stream/moonlight-android","Language":"Java","Stars":7785,"Description":"GameStream client for Android"},{"URL":"https://github.com/TGX-Android/Telegram-X","Name":"TGX-Android/Telegram-X","Language":"Java","Stars":6337,"Description":"The main repository of Telegram X — official alternative Telegram client for Android."},{"URL":"https://github.com/crimera/piko","Name":"crimera/piko","Language":"Java","Stars":6313,"Description":"morphe patches for twitter and instagram"},{"URL":"https://github.com/jean-voila/FeurStagram","Name":"jean-voila/FeurStagram","Language":"Java","Stars":1543,"Description":"Instagram without Reels, feed or ads: an open-source, updatable Instagram app for Android that keeps DMs and stories."},{"URL":"https://github.com/MojoLauncher/MojoLauncher","Name":"MojoLauncher/MojoLauncher","Language":"Java","Stars":1129,"Description":"A Minecraft: Java Edition launcher, based on PojavLauncher"},{"URL":"https://github.com/xwtk/hmg_nemesis","Name":"xwtk/hmg_nemesis","Language":"Java","Stars":889,"Description":"Gain control of your Hyundai Motor Group vehicle, NEMESIS provides a way to execute software as root. Compatible with Gen5W head units."}]},{"GroupName":"JavaScript/TypeScript","Repos":[{"URL":"https://github.com/openclaw/openclaw","Name":"openclaw/openclaw","Language":"TypeScript","Stars":396091,"Description":"The AI that really does things. Any OS. Any Platform. The lobster way. 🦞"},{"URL":"https://github.com/DietrichGebert/ponytail","Name":"DietrichGebert/ponytail","Language":"JavaScript","Stars":211143,"Description":"Makes your AI agent think like the laziest senior dev in the room. The best code is the code you never wrote."},{"URL":"https://github.com/tt-a1i/archify","Name":"tt-a1i/archify","Language":"JavaScript","Stars":109248,"Description":"Turn any idea, plan, or codebase into an interactive diagram or one-page answer: 10 diagram types, Architecture Diagnosis, Story video and PR walkthroughs. An Agent Skill for Claude Code, Codex, Cursor and more."},{"URL":"https://github.com/heygen-com/hyperframes","Name":"heygen-com/hyperframes","Language":"TypeScript","Stars":101029,"Description":"Open-source AI video editor: edit your own footage, or create and remake any video with Claude Code, Codex or the free Studio app. Write HTML, render MP4. By HeyGen."},{"URL":"https://github.com/koala73/worldmonitor","Name":"koala73/worldmonitor","Language":"TypeScript","Stars":93779,"Description":"Open-source real-time global intelligence dashboard, REST API, and MCP server — live geopolitics, conflicts, shipping chokepoints, markets, and country risk."},{"URL":"https://github.com/cloudflare/security-audit-skill","Name":"cloudflare/security-audit-skill","Language":"JavaScript","Stars":86585,"Description":"A coding-agent skill for multi-phase security audits with independently verified, machine-readable findings"},{"URL":"https://github.com/expressjs/express","Name":"expressjs/express","Language":"JavaScript","Stars":69709,"Description":"Fast, unopinionated, minimalist web framework for node."},{"URL":"https://github.com/tashfeenahmed/freellmapi","Name":"tashfeenahmed/freellmapi","Language":"TypeScript","Stars":65083,"Description":"10.1 billion tokens per month. 87 free LLM providers. 1,313 free model endpoints. All behind one /v1 endpoint, plus any custom OpenAI-compatible endpoint. Smart routing, automatic failover, encrypted keys. Personal experimentation only."},{"URL":"https://github.com/KeygraphHQ/shannon","Name":"KeygraphHQ/shannon","Language":"TypeScript","Stars":53094,"Description":"Shannon is an AI pentester for web applications and APIs. It analyzes your source code, identifies attack vectors, and executes real exploits to prove vulnerabilities before they reach production."},{"URL":"https://github.com/Crosstalk-Solutions/project-nomad","Name":"Crosstalk-Solutions/project-nomad","Language":"TypeScript","Stars":45457,"Description":"Project NOMAD is an offline-first knowledge and education server. Wikipedia, thousands of books, courses, maps, and optional local AI, all running on hardware you own with no internet required."},{"URL":"https://github.com/mksglu/context-mode","Name":"mksglu/context-mode","Language":"JavaScript","Stars":38349,"Description":"Free, local plugin that keeps tool output out of your coding agent's context window. Sandbox and SQLite FTS5 search, 99% fewer bytes in context. Works with Claude Code, Codex, Pi, OMP, OpenCode, Gemini CLI, Copilot CLI and 4 more agents. Zero telemetry."},{"URL":"https://github.com/lidge-jun/opencodex","Name":"lidge-jun/opencodex","Language":"TypeScript","Stars":19027,"Description":"Universal provider proxy for OpenAI Codex \u0026 Claude Code — use any LLM (Claude, Gemini, Grok, DeepSeek, Ollama…) with Codex CLI, App, SDK, and Claude Code"},{"URL":"https://github.com/CopilotKit/OpenBot","Name":"CopilotKit/OpenBot","Language":"TypeScript","Stars":15667,"Description":"The open, self-hostable alternative to closed AI bots. Production-ready, fully customizable, and plugs into every stack: any agent, any model, any tool."},{"URL":"https://github.com/elie222/inbox-zero","Name":"elie222/inbox-zero","Language":"TypeScript","Stars":13368,"Description":"The world's best AI personal assistant for email. Open source app to help you reach inbox zero fast."},{"URL":"https://github.com/is-a-dev/register","Name":"is-a-dev/register","Language":"JavaScript","Stars":12117,"Description":"Grab your own sweet-looking '.is-a.dev' subdomain."},{"URL":"https://github.com/DouyinFE/semi-design","Name":"DouyinFE/semi-design","Language":"TypeScript","Stars":10715,"Description":"🚀A modern, comprehensive, flexible design system and React UI library, AI-friendly built-in.🎨Provide 3000+ Design Tokens, easy to build your design system. Make Semi Design to Any Design.🧑🏻‍💻 Design to Code in one click"},{"URL":"https://github.com/twobirdsfly/Hentai-Park","Name":"twobirdsfly/Hentai-Park","Language":"TypeScript","Stars":10513,"Description":"跨平台成人内容聚合客户端：图集、视频、音声、小说与游戏资源，支持聚合搜索、排行榜、阅读播放、订阅追更、离线下载与隐私保护 | Cross-platform adult content client for images, videos, asmr, novels and game resources; unified search, rankings, reading, playback, subscriptions, offline downloads and privacy controls"},{"URL":"https://github.com/openai/plugins","Name":"openai/plugins","Language":"JavaScript","Stars":8688,"Description":"OpenAI Plugins"},{"URL":"https://github.com/bookorbit/bookorbit","Name":"bookorbit/bookorbit","Language":"TypeScript","Stars":7749,"Description":"BookOrbit: Your Reading Space"},{"URL":"https://github.com/KnockOutEZ/wigolo","Name":"KnockOutEZ/wigolo","Language":"TypeScript","Stars":5612,"Description":"The go-to web for your AI coding agent — local-first search, fetch, crawl \u0026 research over MCP. No API keys, no cloud, $0/query. Public beta."},{"URL":"https://github.com/vogler/free-games-claimer","Name":"vogler/free-games-claimer","Language":"JavaScript","Stars":4463,"Description":"Automatically claims free games and DLCs on the Epic Games Store, Amazon Prime Gaming and GOG."},{"URL":"https://github.com/simonlin1212/Vibe-Research","Name":"simonlin1212/Vibe-Research","Language":"TypeScript","Stars":4280,"Description":"Vibe-Research：A 股、美股、港股的投研工作台 · 自选与持仓、每日复盘、产业资讯、产业研究、个股深挖、回测、研报库，168 个数据端点。支持 Claude Code、Codex、WorkBuddy 订阅或任意模型 API。 | A research workbench for China A-shares, US and HK stocks."},{"URL":"https://github.com/AgnesAI-Labs/agnes-harness","Name":"AgnesAI-Labs/agnes-harness","Language":"TypeScript","Stars":4237,"Description":"Agnes Harness: A pluggable agent harness for Forward Deployed Engineering (FDE). Built for trust. Made for the real world."},{"URL":"https://github.com/MiniMax-AI/minimax-code","Name":"MiniMax-AI/minimax-code","Language":"TypeScript","Stars":3506,"Description":"MiniMax Code: Delivering Intelligence Under Cost and Attention Constraints"},{"URL":"https://github.com/neomjs/neo","Name":"neomjs/neo","Language":"JavaScript","Stars":3344,"Description":"Neo.mjs is a self-evolving software organism: a professional end-to-end AI engineering team whose cross-model swarm inhabits live apps via Neural Link, Active Hybrid GraphRAG, DreamService, and self-healing loops."},{"URL":"https://github.com/CNCKitchen/ScanRuler","Name":"CNCKitchen/ScanRuler","Language":"TypeScript","Stars":1370,"Description":""},{"URL":"https://github.com/spin311/epic-free-games-claim","Name":"spin311/epic-free-games-claim","Language":"TypeScript","Stars":1351,"Description":"Browser extension that automatically claims free games from the Epic Games Store, Steam, GOG, IndieGala and Prime Gaming. Chrome \u0026 Firefox. Free and open source (GPL-3.0)."}]}];
+        const groups = Array.isArray(rawGroups) ? rawGroups : [];
+        const THEME_STORAGE_KEY = "gh-trending-theme";
+        const VALID_SORT_MODES = new Set(["default", "stars_desc", "name_asc"]);
+        const SEARCH_DEBOUNCE_MS = 120;
+
+        const elements = {
+            root: document.documentElement,
+            themeToggle: document.getElementById("theme-toggle"),
+            languageList: document.getElementById("language-list"),
+            repoGrid: document.getElementById("repo-grid"),
+            reposMeta: document.getElementById("repos-meta"),
+            reposTitle: document.getElementById("repos-title"),
+            sortSelect: document.getElementById("sort-select"),
+            activeLanguage: document.getElementById("active-language"),
+            searchInput: document.getElementById("search-input"),
+            backToTop: document.getElementById("back-to-top")
+        };
+        const themeMediaQuery = window.matchMedia
+            ? window.matchMedia("(prefers-color-scheme: dark)")
+            : {matches: false};
+        const state = {
+            themeMode: "system",
+            activeIndex: 0,
+            keyword: "",
+            sortMode: "default"
+        };
+        const viewGroups = buildViewGroups(groups);
+        const repoSearchTextCache = new WeakMap();
+
+        function normalizeText(value) {
+            return String(value || "").trim().toLowerCase();
+        }
+
+        function createDebounced(fn, waitMs) {
+            let timerId = null;
+            return (...args) => {
+                if (timerId !== null) {
+                    clearTimeout(timerId);
+                }
+                timerId = setTimeout(() => {
+                    timerId = null;
+                    fn(...args);
+                }, waitMs);
+            };
+        }
+
+        function loadThemeMode() {
+            try {
+                const saved = localStorage.getItem(THEME_STORAGE_KEY);
+                if (saved === "light" || saved === "dark") {
+                    return saved;
+                }
+            } catch (_error) {
+            }
+            return "system";
+        }
+
+        function saveThemeMode() {
+            try {
+                if (state.themeMode === "system") {
+                    localStorage.removeItem(THEME_STORAGE_KEY);
+                    return;
+                }
+                localStorage.setItem(THEME_STORAGE_KEY, state.themeMode);
+            } catch (_error) {
+            }
+        }
+
+        function getSystemTheme() {
+            return themeMediaQuery.matches ? "dark" : "light";
+        }
+
+        function getActiveTheme() {
+            return state.themeMode === "system" ? getSystemTheme() : state.themeMode;
+        }
+
+        function updateThemeToggle(activeTheme) {
+            if (!elements.themeToggle) {
+                return;
+            }
+            elements.themeToggle.dataset.activeTheme = activeTheme;
+            const nextTheme = activeTheme === "dark" ? "light" : "dark";
+            const nextThemeText = nextTheme === "dark" ? "深色" : "浅色";
+            const label = `切换到${nextThemeText}主题`;
+            elements.themeToggle.setAttribute("aria-label", label);
+            elements.themeToggle.setAttribute("title", label);
+        }
+
+        function applyTheme() {
+            const activeTheme = getActiveTheme();
+            elements.root.setAttribute("data-theme", activeTheme);
+            updateThemeToggle(activeTheme);
+        }
+
+        function toggleTheme() {
+            const activeTheme = getActiveTheme();
+            state.themeMode = activeTheme === "dark" ? "light" : "dark";
+            saveThemeMode();
+            applyTheme();
+        }
+
+        function bindMediaQueryChange(onChange) {
+            if (typeof onChange !== "function") {
+                return;
+            }
+            if (typeof themeMediaQuery.addEventListener === "function") {
+                themeMediaQuery.addEventListener("change", onChange);
+                return;
+            }
+            if (typeof themeMediaQuery.addListener === "function") {
+                themeMediaQuery.addListener(onChange);
+            }
+        }
+
+        function buildViewGroups(sourceGroups) {
+            if (!Array.isArray(sourceGroups) || sourceGroups.length === 0) {
+                return [];
+            }
+
+            const uniqueByUrl = new Map();
+            sourceGroups.forEach(group => {
+                const repos = Array.isArray(group?.Repos) ? group.Repos : [];
+                repos.forEach(repo => {
+                    const key = String(repo?.URL || "").trim() || `${repo?.Name || "repo"}-${repo?.Stars || 0}`;
+                    if (!uniqueByUrl.has(key)) {
+                        uniqueByUrl.set(key, repo);
+                    }
+                });
+            });
+
+            const allRepos = Array.from(uniqueByUrl.values());
+            allRepos.sort((a, b) => Number(b?.Stars || 0) - Number(a?.Stars || 0));
+            return [{GroupName: "ALL", Repos: allRepos}, ...sourceGroups];
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll("\"", "&quot;")
+                .replaceAll("'", "&#39;");
+        }
+
+        function safeRepoUrl(value) {
+            try {
+                const parsed = new URL(String(value));
+                if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+                    return parsed.href;
+                }
+            } catch (_error) {
+            }
+            return "#";
+        }
+
+        function getCurrentGroup() {
+            return viewGroups[state.activeIndex] || viewGroups[0] || {GroupName: "Unknown", Repos: []};
+        }
+
+        function filterRepos(repos) {
+            const keyword = normalizeText(state.keyword);
+            if (!keyword) {
+                return repos;
+            }
+            return repos.filter(repo => {
+                if (!repo || typeof repo !== "object") {
+                    return false;
+                }
+                let searchText = repoSearchTextCache.get(repo);
+                if (!searchText) {
+                    searchText = normalizeText(`${repo?.Name || ""} ${repo?.Description || ""} ${repo?.Language || ""}`);
+                    repoSearchTextCache.set(repo, searchText);
+                }
+                return searchText.includes(keyword);
+            });
+        }
+
+        function sortRepos(repos) {
+            if (state.sortMode === "default") {
+                return repos;
+            }
+            const sorted = [...repos];
+            if (state.sortMode === "name_asc") {
+                sorted.sort((a, b) => String(a?.Name || "").localeCompare(String(b?.Name || ""), "en", {sensitivity: "base"}));
+                return sorted;
+            }
+            sorted.sort((a, b) => Number(b?.Stars || 0) - Number(a?.Stars || 0));
+            return sorted;
+        }
+
+        function renderLanguages() {
+            if (!elements.languageList || !elements.activeLanguage) {
+                return;
+            }
+            if (viewGroups.length === 0) {
+                elements.languageList.innerHTML = "<div class=\"empty\">没有可显示的语言分组。</div>";
+                elements.activeLanguage.textContent = "-";
+                return;
+            }
+
+            elements.languageList.innerHTML = viewGroups.map((group, index) => {
+                const isActive = index === state.activeIndex;
+                return `
+                    <button class="language-btn ${isActive ? "active" : ""}" type="button" data-index="${index}">
+                        <span>${escapeHtml(group.GroupName || "Unknown")}</span>
+                        <span class="count">${Number(group.Repos?.length || 0)}</span>
+                    </button>
+                `;
+            }).join("");
+        }
+
+        function renderRepos() {
+            if (!elements.repoGrid || !elements.reposMeta || !elements.reposTitle || !elements.activeLanguage) {
+                return;
+            }
+            if (viewGroups.length === 0) {
+                elements.repoGrid.innerHTML = "<div class=\"empty\">未抓取到仓库数据。</div>";
+                elements.reposMeta.textContent = "0 items";
+                elements.reposTitle.textContent = "今日仓库";
+                elements.activeLanguage.textContent = "-";
+                return;
+            }
+
+            const currentGroup = getCurrentGroup();
+            const groupName = currentGroup.GroupName || "Unknown";
+            const repos = Array.isArray(currentGroup.Repos) ? currentGroup.Repos : [];
+            const sorted = sortRepos(filterRepos(repos));
+
+            elements.activeLanguage.textContent = groupName;
+            elements.reposTitle.textContent = `${groupName} Trending`;
+            elements.reposMeta.textContent = `${sorted.length} / ${repos.length} items`;
+
+            if (sorted.length === 0) {
+                elements.repoGrid.innerHTML = "<div class=\"empty\">当前过滤条件下没有结果。</div>";
+                return;
+            }
+
+            elements.repoGrid.innerHTML = sorted.map((repo, index) => {
+                const name = escapeHtml(repo.Name || "Unnamed repository");
+                const description = escapeHtml(repo.Description || "No description.");
+                const language = escapeHtml(repo.Language || groupName);
+                const stars = Number(repo.Stars || 0).toLocaleString();
+                const url = safeRepoUrl(repo.URL);
+                const rankClass = index < 3 ? "repo-rank top" : "repo-rank";
+                const rankText = String(index + 1).padStart(2, "0");
+
+                return `
+                    <a class="repo-card" href="${url}" target="_blank" rel="noopener" style="animation-delay:${index * 0.025}s">
+                        <div class="repo-head">
+                            <h3 class="repo-name"><span class="${rankClass}">${rankText}</span><span>${name}</span></h3>
+                            <span class="star">★ ${stars}</span>
+                        </div>
+                        <p class="repo-desc">${description}</p>
+                        <div class="repo-foot">
+                            <span class="tag">${language}</span>
+                        </div>
+                    </a>
+                `;
+            }).join("");
+        }
+
+        function bindEvents() {
+            if (elements.searchInput) {
+                const onSearchInput = createDebounced(() => {
+                    renderRepos();
+                }, SEARCH_DEBOUNCE_MS);
+                elements.searchInput.addEventListener("input", event => {
+                    state.keyword = String(event.target.value || "").trim();
+                    onSearchInput();
+                });
+                elements.searchInput.addEventListener("keydown", event => {
+                    if (event.key !== "Escape" || !elements.searchInput.value) {
+                        return;
+                    }
+                    elements.searchInput.value = "";
+                    state.keyword = "";
+                    renderRepos();
+                });
+            }
+
+            if (elements.sortSelect) {
+                elements.sortSelect.addEventListener("change", event => {
+                    const mode = String(event.target.value || "default");
+                    if (!VALID_SORT_MODES.has(mode)) {
+                        return;
+                    }
+                    state.sortMode = mode;
+                    renderRepos();
+                });
+            }
+
+            if (elements.languageList) {
+                elements.languageList.addEventListener("click", event => {
+                    const button = event.target.closest(".language-btn");
+                    if (!button || !elements.languageList.contains(button)) {
+                        return;
+                    }
+                    const nextIndex = Number(button.dataset.index);
+                    if (Number.isNaN(nextIndex) || nextIndex === state.activeIndex) {
+                        return;
+                    }
+                    state.activeIndex = nextIndex;
+                    renderLanguages();
+                    renderRepos();
+                });
+            }
+
+            if (elements.themeToggle) {
+                elements.themeToggle.addEventListener("click", toggleTheme);
+            }
+
+            bindMediaQueryChange(() => {
+                if (state.themeMode === "system") {
+                    applyTheme();
+                }
+            });
+        }
+
+        function bindBackToTop() {
+            if (!elements.backToTop) {
+                return;
+            }
+
+            const updateBackToTopVisibility = () => {
+                const visible = window.scrollY > 280;
+                elements.backToTop.classList.toggle("visible", visible);
+            };
+            const queueNextFrame = typeof window.requestAnimationFrame === "function"
+                ? window.requestAnimationFrame.bind(window)
+                : callback => setTimeout(callback, 16);
+            let pendingFrame = null;
+            const scheduleVisibilityUpdate = () => {
+                if (pendingFrame !== null) {
+                    return;
+                }
+                pendingFrame = queueNextFrame(() => {
+                    pendingFrame = null;
+                    updateBackToTopVisibility();
+                });
+            };
+
+            elements.backToTop.addEventListener("click", () => {
+                window.scrollTo({top: 0, behavior: "smooth"});
+            });
+            window.addEventListener("scroll", scheduleVisibilityUpdate, {passive: true});
+            updateBackToTopVisibility();
+        }
+
+        function init() {
+            state.themeMode = loadThemeMode();
+            bindEvents();
+            bindBackToTop();
+            applyTheme();
+            renderLanguages();
+            renderRepos();
+        }
+
+        init();
+    })();
+</script>
+</body>
+</html>
